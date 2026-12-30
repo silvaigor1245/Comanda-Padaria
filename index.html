@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comanda Digital</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f4f1ea; padding: 15px; margin: 0; }
+  header { background: #8b4513; color: #fff; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 15px; }
+  .grid { max-width: 900px; margin: auto; display: grid; grid-template-columns: 1fr; gap: 15px; }
+  @media(min-width: 768px) { .grid { grid-template-columns: 1.2fr 1fr; } }
+  .box { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 15px; }
+  h2 { color: #8b4513; font-size: 1.1rem; margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+  input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; margin-bottom: 10px; font-size: 1rem; }
+  .row { display: flex; gap: 8px; }
+  .prods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px; }
+  button { cursor: pointer; border: none; border-radius: 5px; font-weight: bold; }
+  .btn-p { background: #fff8dc; border: 1px solid #deb887; padding: 12px 8px; text-align: left; font-size: 0.95rem; }
+  .btn-p:active { background: #f5deb3; }
+  .btn-add { background: #8b4513; color: #fff; padding: 10px 15px; height: 40px; }
+  .btn-save { width: 100%; background: #2e7d32; color: #fff; padding: 12px; font-size: 1rem; }
+  .btn-pay { background: #0284c7; color: #fff; padding: 6px 12px; }
+  .btn-del { background: #dc2626; color: #fff; padding: 2px 7px; margin-left: 8px; }
+  .item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #eee; }
+  .comanda { border: 1px solid #ddd; border-left: 5px solid #d97706; padding: 10px; border-radius: 6px; margin-bottom: 10px; background: #fffdf9; }
+</style>
+</head>
+<body>
+
+<header><h1>Comanda Digital - Padaria</h1></header>
+
+<div class="grid">
+  <div class="box">
+    <h2>1. Novo Pedido (Balc&atilde;o)</h2>
+    <input type="text" id="cli" placeholder="Nome do cliente ou Mesa">
+    <div class="prods" id="prods"></div>
+    <p style="font-size:0.85rem; color:#666; margin:0 0 6px;">Cadastrar item:</p>
+    <div class="row">
+      <input type="text" id="nNome" placeholder="Item (ex: Coxinha)">
+      <input type="number" id="nPreco" placeholder="Pre&ccedil;o" step="0.10">
+      <button class="btn-add" onclick="addProd()">+ Add</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="box">
+      <h2>2. Itens Selecionados</h2>
+      <div id="cart"></div>
+      <h3 id="tot" style="text-align:right; color:#2e7d32;">Total: R$ 0,00</h3>
+      <button class="btn-save" onclick="lancar()">Lan&ccedil;ar na Comanda</button>
+    </div>
+
+    <div class="box">
+      <h2>3. Comandas Abertas (Caixa)</h2>
+      <div id="abertas"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var prods = JSON.parse(localStorage.getItem('p_prods')) || [
+  {n:'Pao Frances', p:1.00}, {n:'Cafe Coado', p:3.50},
+  {n:'Cafe com Leite', p:5.00}, {n:'Pao na Chapa', p:4.50},
+  {n:'Pao de Queijo', p:4.00}, {n:'Salgado', p:6.50},
+  {n:'Suco Natural', p:7.00}, {n:'Bolo (Fatia)', p:6.00}
+];
+var cart = [];
+var comandas = JSON.parse(localStorage.getItem('p_com')) || [];
+
+function drawProds() {
+  var el = document.getElementById('prods');
+  el.innerHTML = '';
+  prods.forEach(function(x, i) {
+    var b = document.createElement('button');
+    b.className = 'btn-p';
+    b.innerText = x.n + '\nR$ ' + x.p.toFixed(2).replace('.', ',');
+    b.onclick = function() { cart.push(prods[i]); drawCart(); };
+    el.appendChild(b);
+  });
+}
+
+function addProd() {
+  var n = document.getElementById('nNome').value.trim();
+  var p = parseFloat(document.getElementById('nPreco').value);
+  if (!n || isNaN(p) || p <= 0) return alert('Preencha item e preco!');
+  prods.push({n:n, p:p});
+  localStorage.setItem('p_prods', JSON.stringify(prods));
+  document.getElementById('nNome').value = '';
+  document.getElementById('nPreco').value = '';
+  drawProds();
+}
+
+function drawCart() {
+  var el = document.getElementById('cart');
+  el.innerHTML = '';
+  var t = 0;
+  cart.forEach(function(x, i) {
+    t += x.p;
+    var d = document.createElement('div');
+    d.className = 'item';
+    d.innerText = x.n + ' - R$ ' + x.p.toFixed(2).replace('.', ',');
+    var b = document.createElement('button');
+    b.className = 'btn-del';
+    b.innerText = 'X';
+    b.onclick = function() { cart.splice(i, 1); drawCart(); };
+    d.appendChild(b);
+    el.appendChild(d);
+  });
+  document.getElementById('tot').innerText = 'Total: R$ ' + t.toFixed(2).replace('.', ',');
+}
+
+function lancar() {
+  var c = document.getElementById('cli').value.trim();
+  if (!c || cart.length === 0) return alert('Digite o cliente e escolha os itens!');
+  var soma = cart.reduce(function(a, b) { return a + b.p; }, 0);
+  var achou = comandas.find(function(x) { return x.c.toLowerCase() === c.toLowerCase(); });
+  if (achou) {
+    achou.itens = achou.itens.concat(cart);
+    achou.t += soma;
+  } else {
+    var h = new Date().toTimeString().slice(0, 5);
+    comandas.push({c:c, itens:cart.slice(), t:soma, h:h});
+  }
+  localStorage.setItem('p_com', JSON.stringify(comandas));
+  cart = [];
+  document.getElementById('cli').value = '';
+  drawCart();
+  drawComandas();
+}
+
+function drawComandas() {
+  var el = document.getElementById('abertas');
+  el.innerHTML = comandas.length ? '' : '<p style="color:#888">Nenhuma comanda aberta.</p>';
+  comandas.forEach(function(x, i) {
+    var d = document.createElement('div');
+    d.className = 'comanda';
+    var lista = x.itens.map(function(k) { return k.n; }).join(', ');
+    d.innerText = x.c + ' (' + x.h + ')\n' + lista + '\nTotal: R$ ' + x.t.toFixed(2).replace('.', ',') + '  ';
+    var b = document.createElement('button');
+    b.className = 'btn-pay';
+    b.innerText = 'Receber e Fechar';
+    b.onclick = function() {
+      if (confirm('Fechar comanda de ' + x.c + '?')) {
+        comandas.splice(i, 1);
+        localStorage.setItem('p_com', JSON.stringify(comandas));
+        drawComandas();
+      }
+    };
+    d.appendChild(b);
+    el.appendChild(d);
+  });
+}
+
+drawProds();
+drawComandas();
+</script>
+</body>
+</html>
