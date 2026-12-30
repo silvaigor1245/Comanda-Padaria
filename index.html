@@ -16,29 +16,33 @@
   .row { display: flex; gap: 8px; }
   .prods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px; }
   button { cursor: pointer; border: none; border-radius: 5px; font-weight: bold; }
-  .btn-p { background: #fff8dc; border: 1px solid #deb887; padding: 12px 8px; text-align: left; font-size: 0.95rem; }
-  .btn-p:active { background: #f5deb3; }
+  .p-wrap { position: relative; display: flex; }
+  .btn-p { width: 100%; background: #fff8dc; border: 1px solid #deb887; padding: 12px 30px 12px 8px; text-align: left; font-size: 0.95rem; }
+  .btn-xp { position: absolute; top: 4px; right: 4px; background: #fee2e2; color: #b91c1c; font-size: 0.8rem; padding: 4px 8px; z-index: 5; }
   .btn-add { background: #8b4513; color: #fff; padding: 10px 15px; height: 40px; }
   .btn-save { width: 100%; background: #2e7d32; color: #fff; padding: 12px; font-size: 1rem; }
   .btn-more { background: #d97706; color: #fff; padding: 8px 10px; font-size: 0.85rem; }
   .btn-pay { background: #0284c7; color: #fff; padding: 8px 10px; font-size: 0.85rem; }
-  .btn-del { background: #dc2626; color: #fff; padding: 2px 7px; margin-left: 8px; }
-  .item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #eee; }
+  .btn-del { background: #dc2626; color: #fff; padding: 4px 9px; margin-left: 8px; font-size: 0.85rem; }
+  .item { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed #eee; }
   .comanda { border: 1px solid #ddd; border-left: 5px solid #d97706; padding: 12px; border-radius: 6px; margin-bottom: 10px; background: #fffdf9; }
-  .comanda-btns { display: flex; gap: 8px; margin-top: 10px; }
-  .aviso-edicao { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 8px; border-radius: 5px; margin-bottom: 10px; font-size: 0.9rem; display: none; justify-content: space-between; align-items: center; }
+  .c-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dotted #e5e7eb; font-size: 0.95rem; }
+  .c-btns { display: flex; gap: 8px; margin-top: 10px; }
+  .aviso { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 8px; border-radius: 5px; margin-bottom: 10px; font-size: 0.9rem; display: none; justify-content: space-between; }
+  .reset-box { text-align: center; margin-top: 20px; }
+  .btn-reset { background: #9ca3af; color: #fff; padding: 8px 12px; font-size: 0.8rem; }
 </style>
 </head>
 <body>
 
-<header><h1>Comanda Digital - Padaria</h1></header>
+<header><h1>Comanda Digital - Padaria v2</h1></header>
 
 <div class="grid">
-  <div class="box" id="painelBalcao">
+  <div class="box" id="balcao">
     <h2>1. Novo Pedido (Balc&atilde;o)</h2>
-    <div id="avisoEdicao" class="aviso-edicao">
-      <span id="textoAviso"></span>
-      <button onclick="cancelarEdicao()" style="background:none; color:#92400e; text-decoration:underline;">Cancelar</button>
+    <div id="aviso" class="aviso">
+      <span id="txtAviso"></span>
+      <button onclick="cancelaEd()" style="background:none; color:#92400e; text-decoration:underline;">Cancelar</button>
     </div>
     <input type="text" id="cli" placeholder="Nome do cliente ou Mesa">
     <div class="prods" id="prods"></div>
@@ -57,7 +61,6 @@
       <h3 id="tot" style="text-align:right; color:#2e7d32;">Total: R$ 0,00</h3>
       <button class="btn-save" id="btnSalvar" onclick="lancar()">Lan&ccedil;ar na Comanda</button>
     </div>
-
     <div class="box">
       <h2>3. Comandas Abertas (Caixa)</h2>
       <div id="abertas"></div>
@@ -65,34 +68,56 @@
   </div>
 </div>
 
+<div class="reset-box">
+  <button class="btn-reset" onclick="resetarTudo()">Resetar Sistema / Limpar Cache Local</button>
+</div>
+
 <script>
-var prods = JSON.parse(localStorage.getItem('p_prods')) || [
+var prods = JSON.parse(localStorage.getItem('p_prods_v2')) || [
   {n:'Pao Frances', p:1.00}, {n:'Cafe Coado', p:3.50},
   {n:'Cafe com Leite', p:5.00}, {n:'Pao na Chapa', p:4.50},
   {n:'Pao de Queijo', p:4.00}, {n:'Salgado', p:6.50},
   {n:'Suco Natural', p:7.00}, {n:'Bolo (Fatia)', p:6.00}
 ];
 var cart = [];
-var comandas = JSON.parse(localStorage.getItem('p_com')) || [];
+var comandas = JSON.parse(localStorage.getItem('p_com_v2')) || [];
+
+function salvarLocal() {
+  localStorage.setItem('p_prods_v2', JSON.stringify(prods));
+  localStorage.setItem('p_com_v2', JSON.stringify(comandas));
+}
 
 function drawProds() {
   var el = document.getElementById('prods');
   el.innerHTML = '';
   prods.forEach(function(x, i) {
+    var w = document.createElement('div');
+    w.className = 'p-wrap';
     var b = document.createElement('button');
+    b.type = 'button';
     b.className = 'btn-p';
-    b.innerText = x.n + '\nR$ ' + x.p.toFixed(2).replace('.', ',');
-    b.onclick = function() { cart.push(prods[i]); drawCart(); };
-    el.appendChild(b);
+    b.innerText = x.n + '\nR$ ' + Number(x.p).toFixed(2).replace('.', ',');
+    b.onclick = function() { cart.push({n: x.n, p: Number(x.p)}); drawCart(); };
+    var bx = document.createElement('button');
+    bx.type = 'button';
+    bx.className = 'btn-xp';
+    bx.innerText = 'X';
+    bx.onclick = function(e) {
+      e.stopPropagation();
+      prods.splice(i, 1);
+      salvarLocal();
+      drawProds();
+    };
+    w.appendChild(b); w.appendChild(bx); el.appendChild(w);
   });
 }
 
 function addProd() {
   var n = document.getElementById('nNome').value.trim();
   var p = parseFloat(document.getElementById('nPreco').value);
-  if (!n || isNaN(p) || p <= 0) return alert('Preencha item e preco!');
+  if (!n || isNaN(p) || p <= 0) return;
   prods.push({n:n, p:p});
-  localStorage.setItem('p_prods', JSON.stringify(prods));
+  salvarLocal();
   document.getElementById('nNome').value = '';
   document.getElementById('nPreco').value = '';
   drawProds();
@@ -103,61 +128,47 @@ function drawCart() {
   el.innerHTML = '';
   var t = 0;
   cart.forEach(function(x, i) {
-    t += x.p;
+    t += Number(x.p);
     var d = document.createElement('div');
     d.className = 'item';
-    d.innerText = x.n + ' - R$ ' + x.p.toFixed(2).replace('.', ',');
+    d.innerText = x.n + ' - R$ ' + Number(x.p).toFixed(2).replace('.', ',');
     var b = document.createElement('button');
+    b.type = 'button';
     b.className = 'btn-del';
     b.innerText = 'X';
     b.onclick = function() { cart.splice(i, 1); drawCart(); };
-    d.appendChild(b);
-    el.appendChild(d);
+    d.appendChild(b); el.appendChild(d);
   });
-  document.getElementById('tot').innerText = 'Total do Pedido: R$ ' + t.toFixed(2).replace('.', ',');
+  document.getElementById('tot').innerText = 'Total: R$ ' + t.toFixed(2).replace('.', ',');
 }
 
-function prepararAdicao(nomeCliente) {
-  document.getElementById('cli').value = nomeCliente;
-  document.getElementById('avisoEdicao').style.display = 'flex';
-  document.getElementById('textoAviso').innerText = 'Somando na comanda de: ' + nomeCliente;
-  document.getElementById('btnSalvar').innerText = 'Somar na Comanda de ' + nomeCliente;
-  document.getElementById('painelBalcao').scrollIntoView({ behavior: 'smooth' });
+function prepAdd(nome) {
+  document.getElementById('cli').value = nome;
+  document.getElementById('aviso').style.display = 'flex';
+  document.getElementById('txtAviso').innerText = 'Somando em: ' + nome;
+  document.getElementById('btnSalvar').innerText = 'Somar na Comanda de ' + nome;
+  document.getElementById('balcao').scrollIntoView({ behavior: 'smooth' });
 }
 
-function cancelarEdicao() {
+function cancelaEd() {
   document.getElementById('cli').value = '';
-  document.getElementById('avisoEdicao').style.display = 'none';
+  document.getElementById('aviso').style.display = 'none';
   document.getElementById('btnSalvar').innerText = 'Lan\u00e7ar na Comanda';
 }
 
 function lancar() {
   var c = document.getElementById('cli').value.trim();
-  if (!c || cart.length === 0) return alert('Digite o cliente e escolha os itens!');
-  var soma = cart.reduce(function(a, b) { return a + b.p; }, 0);
+  if (!c || cart.length === 0) return;
+  var soma = cart.reduce(function(a, b) { return a + Number(b.p); }, 0);
   var achou = comandas.find(function(x) { return x.c.toLowerCase() === c.toLowerCase(); });
   if (achou) {
     achou.itens = achou.itens.concat(cart);
-    achou.t += soma;
+    achou.t = Number(achou.t) + soma;
   } else {
-    var h = new Date().toTimeString().slice(0, 5);
-    comandas.push({c:c, itens:cart.slice(), t:soma, h:h});
+    comandas.push({c:c, itens:cart.slice(), t:soma, h:new Date().toTimeString().slice(0, 5)});
   }
-  localStorage.setItem('p_com', JSON.stringify(comandas));
-  cart = [];
-  cancelarEdicao();
-  drawCart();
-  drawComandas();
-}
-
-function agruparItens(itens) {
-  var contagem = {};
-  itens.forEach(function(item) {
-    contagem[item.n] = (contagem[item.n] || 0) + 1;
-  });
-  return Object.keys(contagem).map(function(nome) {
-    return contagem[nome] > 1 ? contagem[nome] + 'x ' + nome : nome;
-  }).join(', ');
+  salvarLocal();
+  cart = []; cancelaEd(); drawCart(); drawComandas();
 }
 
 function drawComandas() {
@@ -166,36 +177,56 @@ function drawComandas() {
   comandas.forEach(function(x, i) {
     var d = document.createElement('div');
     d.className = 'comanda';
-    var lista = agruparItens(x.itens);
-    
-    var info = document.createElement('div');
-    info.innerText = x.c + ' (aberta \u00e0s ' + x.h + ')\n' + lista + '\nTotal Acumulado: R$ ' + x.t.toFixed(2).replace('.', ',');
-    d.appendChild(info);
+    var hd = document.createElement('div');
+    hd.style.fontWeight = 'bold'; hd.style.marginBottom = '6px';
+    hd.innerText = x.c + ' (' + x.h + ')';
+    d.appendChild(hd);
+
+    x.itens.forEach(function(it, j) {
+      var r = document.createElement('div');
+      r.className = 'c-row';
+      r.innerText = it.n + ' - R$ ' + Number(it.p).toFixed(2).replace('.', ',');
+      var bx = document.createElement('button');
+      bx.type = 'button';
+      bx.className = 'btn-del';
+      bx.innerText = 'X';
+      bx.onclick = function() {
+        x.itens.splice(j, 1);
+        x.t = x.itens.reduce(function(a, b) { return a + Number(b.p); }, 0);
+        if (x.itens.length === 0) comandas.splice(i, 1);
+        salvarLocal();
+        drawComandas();
+      };
+      r.appendChild(bx); d.appendChild(r);
+    });
+
+    var td = document.createElement('div');
+    td.style.fontWeight = 'bold'; td.style.color = '#2e7d32'; td.style.marginTop = '8px';
+    td.innerText = 'Total: R$ ' + Number(x.t).toFixed(2).replace('.', ',');
+    d.appendChild(td);
 
     var btns = document.createElement('div');
-    btns.className = 'comanda-btns';
-
-    var bMore = document.createElement('button');
-    bMore.className = 'btn-more';
-    bMore.innerText = '+ Adicionar Itens';
-    bMore.onclick = function() { prepararAdicao(x.c); };
-
-    var bPay = document.createElement('button');
-    bPay.className = 'btn-pay';
-    bPay.innerText = 'Receber e Fechar';
-    bPay.onclick = function() {
-      if (confirm('Fechar comanda de ' + x.c + ' no valor de R$ ' + x.t.toFixed(2).replace('.', ',') + '?')) {
-        comandas.splice(i, 1);
-        localStorage.setItem('p_com', JSON.stringify(comandas));
-        drawComandas();
-      }
+    btns.className = 'c-btns';
+    var bm = document.createElement('button');
+    bm.type = 'button';
+    bm.className = 'btn-more'; bm.innerText = '+ Adicionar Itens';
+    bm.onclick = function() { prepAdd(x.c); };
+    var bp = document.createElement('button');
+    bp.type = 'button';
+    bp.className = 'btn-pay'; bp.innerText = 'Receber e Fechar';
+    bp.onclick = function() {
+      comandas.splice(i, 1);
+      salvarLocal();
+      drawComandas();
     };
-
-    btns.appendChild(bMore);
-    btns.appendChild(bPay);
-    d.appendChild(btns);
+    btns.appendChild(bm); btns.appendChild(bp); d.appendChild(btns);
     el.appendChild(d);
   });
+}
+
+function resetarTudo() {
+  localStorage.clear();
+  location.reload();
 }
 
 drawProds();
