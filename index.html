@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Comanda Digital</title>
+<title>Comanda Digital - Padaria</title>
 <style>
   body { font-family: Arial, sans-serif; background: #f4f1ea; padding: 15px; margin: 0; }
   header { background: #8b4513; color: #fff; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 15px; }
+  header h1 { margin: 0; font-size: 1.4rem; }
   .grid { max-width: 900px; margin: auto; display: grid; grid-template-columns: 1fr; gap: 15px; }
   @media(min-width: 768px) { .grid { grid-template-columns: 1.2fr 1fr; } }
   .box { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 15px; }
@@ -19,10 +20,13 @@
   .btn-p:active { background: #f5deb3; }
   .btn-add { background: #8b4513; color: #fff; padding: 10px 15px; height: 40px; }
   .btn-save { width: 100%; background: #2e7d32; color: #fff; padding: 12px; font-size: 1rem; }
-  .btn-pay { background: #0284c7; color: #fff; padding: 6px 12px; }
+  .btn-more { background: #d97706; color: #fff; padding: 8px 10px; font-size: 0.85rem; }
+  .btn-pay { background: #0284c7; color: #fff; padding: 8px 10px; font-size: 0.85rem; }
   .btn-del { background: #dc2626; color: #fff; padding: 2px 7px; margin-left: 8px; }
   .item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #eee; }
-  .comanda { border: 1px solid #ddd; border-left: 5px solid #d97706; padding: 10px; border-radius: 6px; margin-bottom: 10px; background: #fffdf9; }
+  .comanda { border: 1px solid #ddd; border-left: 5px solid #d97706; padding: 12px; border-radius: 6px; margin-bottom: 10px; background: #fffdf9; }
+  .comanda-btns { display: flex; gap: 8px; margin-top: 10px; }
+  .aviso-edicao { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 8px; border-radius: 5px; margin-bottom: 10px; font-size: 0.9rem; display: none; justify-content: space-between; align-items: center; }
 </style>
 </head>
 <body>
@@ -30,8 +34,12 @@
 <header><h1>Comanda Digital - Padaria</h1></header>
 
 <div class="grid">
-  <div class="box">
+  <div class="box" id="painelBalcao">
     <h2>1. Novo Pedido (Balc&atilde;o)</h2>
+    <div id="avisoEdicao" class="aviso-edicao">
+      <span id="textoAviso"></span>
+      <button onclick="cancelarEdicao()" style="background:none; color:#92400e; text-decoration:underline;">Cancelar</button>
+    </div>
     <input type="text" id="cli" placeholder="Nome do cliente ou Mesa">
     <div class="prods" id="prods"></div>
     <p style="font-size:0.85rem; color:#666; margin:0 0 6px;">Cadastrar item:</p>
@@ -47,7 +55,7 @@
       <h2>2. Itens Selecionados</h2>
       <div id="cart"></div>
       <h3 id="tot" style="text-align:right; color:#2e7d32;">Total: R$ 0,00</h3>
-      <button class="btn-save" onclick="lancar()">Lan&ccedil;ar na Comanda</button>
+      <button class="btn-save" id="btnSalvar" onclick="lancar()">Lan&ccedil;ar na Comanda</button>
     </div>
 
     <div class="box">
@@ -106,7 +114,21 @@ function drawCart() {
     d.appendChild(b);
     el.appendChild(d);
   });
-  document.getElementById('tot').innerText = 'Total: R$ ' + t.toFixed(2).replace('.', ',');
+  document.getElementById('tot').innerText = 'Total do Pedido: R$ ' + t.toFixed(2).replace('.', ',');
+}
+
+function prepararAdicao(nomeCliente) {
+  document.getElementById('cli').value = nomeCliente;
+  document.getElementById('avisoEdicao').style.display = 'flex';
+  document.getElementById('textoAviso').innerText = 'Somando na comanda de: ' + nomeCliente;
+  document.getElementById('btnSalvar').innerText = 'Somar na Comanda de ' + nomeCliente;
+  document.getElementById('painelBalcao').scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelarEdicao() {
+  document.getElementById('cli').value = '';
+  document.getElementById('avisoEdicao').style.display = 'none';
+  document.getElementById('btnSalvar').innerText = 'Lan\u00e7ar na Comanda';
 }
 
 function lancar() {
@@ -123,9 +145,19 @@ function lancar() {
   }
   localStorage.setItem('p_com', JSON.stringify(comandas));
   cart = [];
-  document.getElementById('cli').value = '';
+  cancelarEdicao();
   drawCart();
   drawComandas();
+}
+
+function agruparItens(itens) {
+  var contagem = {};
+  itens.forEach(function(item) {
+    contagem[item.n] = (contagem[item.n] || 0) + 1;
+  });
+  return Object.keys(contagem).map(function(nome) {
+    return contagem[nome] > 1 ? contagem[nome] + 'x ' + nome : nome;
+  }).join(', ');
 }
 
 function drawComandas() {
@@ -134,19 +166,34 @@ function drawComandas() {
   comandas.forEach(function(x, i) {
     var d = document.createElement('div');
     d.className = 'comanda';
-    var lista = x.itens.map(function(k) { return k.n; }).join(', ');
-    d.innerText = x.c + ' (' + x.h + ')\n' + lista + '\nTotal: R$ ' + x.t.toFixed(2).replace('.', ',') + '  ';
-    var b = document.createElement('button');
-    b.className = 'btn-pay';
-    b.innerText = 'Receber e Fechar';
-    b.onclick = function() {
-      if (confirm('Fechar comanda de ' + x.c + '?')) {
+    var lista = agruparItens(x.itens);
+    
+    var info = document.createElement('div');
+    info.innerText = x.c + ' (aberta \u00e0s ' + x.h + ')\n' + lista + '\nTotal Acumulado: R$ ' + x.t.toFixed(2).replace('.', ',');
+    d.appendChild(info);
+
+    var btns = document.createElement('div');
+    btns.className = 'comanda-btns';
+
+    var bMore = document.createElement('button');
+    bMore.className = 'btn-more';
+    bMore.innerText = '+ Adicionar Itens';
+    bMore.onclick = function() { prepararAdicao(x.c); };
+
+    var bPay = document.createElement('button');
+    bPay.className = 'btn-pay';
+    bPay.innerText = 'Receber e Fechar';
+    bPay.onclick = function() {
+      if (confirm('Fechar comanda de ' + x.c + ' no valor de R$ ' + x.t.toFixed(2).replace('.', ',') + '?')) {
         comandas.splice(i, 1);
         localStorage.setItem('p_com', JSON.stringify(comandas));
         drawComandas();
       }
     };
-    d.appendChild(b);
+
+    btns.appendChild(bMore);
+    btns.appendChild(bPay);
+    d.appendChild(btns);
     el.appendChild(d);
   });
 }
