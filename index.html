@@ -24,8 +24,10 @@
   .btn-more { background: #d97706; color: #fff; padding: 8px 10px; font-size: 0.85rem; }
   .btn-pay { background: #0284c7; color: #fff; padding: 8px 10px; font-size: 0.85rem; }
   .btn-del { background: #dc2626; color: #fff; padding: 4px 9px; margin-left: 8px; font-size: 0.85rem; }
+  .btn-del-com { background: #fee2e2; color: #b91c1c; padding: 4px 8px; font-size: 0.75rem; }
   .item { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed #eee; }
   .comanda { border: 1px solid #ddd; border-left: 5px solid #d97706; padding: 12px; border-radius: 6px; margin-bottom: 10px; background: #fffdf9; }
+  .c-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: bold; }
   .c-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dotted #e5e7eb; font-size: 0.95rem; }
   .c-btns { display: flex; gap: 8px; margin-top: 10px; }
   .aviso { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 8px; border-radius: 5px; margin-bottom: 10px; font-size: 0.9rem; display: none; justify-content: space-between; }
@@ -35,14 +37,14 @@
 </head>
 <body>
 
-<header><h1>Comanda Digital - Padaria v2</h1></header>
+<header><h1>Comanda Digital - Padaria v3</h1></header>
 
 <div class="grid">
   <div class="box" id="balcao">
     <h2>1. Novo Pedido (Balc&atilde;o)</h2>
     <div id="aviso" class="aviso">
       <span id="txtAviso"></span>
-      <button onclick="cancelaEd()" style="background:none; color:#92400e; text-decoration:underline;">Cancelar</button>
+      <button type="button" onclick="cancelaEd()" style="background:none; color:#92400e; text-decoration:underline;">Cancelar</button>
     </div>
     <input type="text" id="cli" placeholder="Nome do cliente ou Mesa">
     <div class="prods" id="prods"></div>
@@ -50,7 +52,7 @@
     <div class="row">
       <input type="text" id="nNome" placeholder="Item (ex: Coxinha)">
       <input type="number" id="nPreco" placeholder="Pre&ccedil;o" step="0.10">
-      <button class="btn-add" onclick="addProd()">+ Add</button>
+      <button type="button" class="btn-add" onclick="addProd()">+ Add</button>
     </div>
   </div>
 
@@ -59,7 +61,7 @@
       <h2>2. Itens Selecionados</h2>
       <div id="cart"></div>
       <h3 id="tot" style="text-align:right; color:#2e7d32;">Total: R$ 0,00</h3>
-      <button class="btn-save" id="btnSalvar" onclick="lancar()">Lan&ccedil;ar na Comanda</button>
+      <button type="button" class="btn-save" id="btnSalvar" onclick="lancar()">Lan&ccedil;ar na Comanda</button>
     </div>
     <div class="box">
       <h2>3. Comandas Abertas (Caixa)</h2>
@@ -69,22 +71,22 @@
 </div>
 
 <div class="reset-box">
-  <button class="btn-reset" onclick="resetarTudo()">Resetar Sistema / Limpar Cache Local</button>
+  <button type="button" class="btn-reset" onclick="resetarTudo()">Resetar Sistema / Limpar Tudo</button>
 </div>
 
 <script>
-var prods = JSON.parse(localStorage.getItem('p_prods_v2')) || [
+var prods = JSON.parse(localStorage.getItem('p_prods_v3')) || [
   {n:'Pao Frances', p:1.00}, {n:'Cafe Coado', p:3.50},
   {n:'Cafe com Leite', p:5.00}, {n:'Pao na Chapa', p:4.50},
   {n:'Pao de Queijo', p:4.00}, {n:'Salgado', p:6.50},
   {n:'Suco Natural', p:7.00}, {n:'Bolo (Fatia)', p:6.00}
 ];
 var cart = [];
-var comandas = JSON.parse(localStorage.getItem('p_com_v2')) || [];
+var comandas = JSON.parse(localStorage.getItem('p_com_v3')) || [];
 
 function salvarLocal() {
-  localStorage.setItem('p_prods_v2', JSON.stringify(prods));
-  localStorage.setItem('p_com_v2', JSON.stringify(comandas));
+  localStorage.setItem('p_prods_v3', JSON.stringify(prods));
+  localStorage.setItem('p_com_v3', JSON.stringify(comandas));
 }
 
 function drawProds() {
@@ -177,9 +179,22 @@ function drawComandas() {
   comandas.forEach(function(x, i) {
     var d = document.createElement('div');
     d.className = 'comanda';
+
     var hd = document.createElement('div');
-    hd.style.fontWeight = 'bold'; hd.style.marginBottom = '6px';
-    hd.innerText = x.c + ' (' + x.h + ')';
+    hd.className = 'c-head';
+    var sp = document.createElement('span');
+    sp.innerText = x.c + ' (' + x.h + ')';
+    var bDelCom = document.createElement('button');
+    bDelCom.type = 'button';
+    bDelCom.className = 'btn-del-com';
+    bDelCom.innerText = 'Excluir Comanda';
+    bDelCom.onclick = function() {
+      comandas.splice(i, 1);
+      salvarLocal();
+      drawComandas();
+    };
+    hd.appendChild(sp);
+    hd.appendChild(bDelCom);
     d.appendChild(hd);
 
     x.itens.forEach(function(it, j) {
@@ -214,23 +229,3 @@ function drawComandas() {
     var bp = document.createElement('button');
     bp.type = 'button';
     bp.className = 'btn-pay'; bp.innerText = 'Receber e Fechar';
-    bp.onclick = function() {
-      comandas.splice(i, 1);
-      salvarLocal();
-      drawComandas();
-    };
-    btns.appendChild(bm); btns.appendChild(bp); d.appendChild(btns);
-    el.appendChild(d);
-  });
-}
-
-function resetarTudo() {
-  localStorage.clear();
-  location.reload();
-}
-
-drawProds();
-drawComandas();
-</script>
-</body>
-</html>
